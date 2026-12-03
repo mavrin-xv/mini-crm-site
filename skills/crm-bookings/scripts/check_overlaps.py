@@ -20,6 +20,7 @@ Exit 0 = clean, 1 = overlaps or broken rows found. Stdlib only.
 import argparse
 import datetime as dt
 import sqlite3
+import os
 import sys
 
 
@@ -32,6 +33,10 @@ def main():
     ap.add_argument("--now", help="UTC time to judge expired holds, default: now")
     a = ap.parse_args()
 
+    path = a.sqlite or a.dump
+    if not os.path.isfile(path):
+        sys.exit(f"error: file not found: {path}. Export first in app/: "
+                 "npx wrangler d1 export crm --remote --output crm.sql")
     if a.sqlite:
         con = sqlite3.connect(f"file:{a.sqlite}?mode=ro", uri=True)
     else:

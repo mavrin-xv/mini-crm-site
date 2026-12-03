@@ -21,6 +21,7 @@
 
 import {
   STATUSES, OPEN_STATUSES, FIRST_CONTACT_SLA_MIN, FORM, WORK_HOURS, DIGEST_HOUR, BUSINESS, SERVICES,
+  FOLLOW_UP_DAYS, LOST_REASONS,
 } from './config.js';
 import {
   validateLead, isHoneypotHit, isValidStatus, escapeHtml, formatLeadMessage,
@@ -256,7 +257,8 @@ async function adminApi(request, env, path, url) {
     const { results } = await env.DB.prepare(
       `${LEAD_SELECT} WHERE ${where.join(' AND ')} ORDER BY l.created_at DESC LIMIT 500`
     ).bind(...args).all();
-    return ok({ leads: results, statuses: STATUSES, services: SERVICES, currency: BUSINESS.currency, sla_min: FIRST_CONTACT_SLA_MIN });
+    return ok({ leads: results, statuses: STATUSES, services: SERVICES, currency: BUSINESS.currency, sla_min: FIRST_CONTACT_SLA_MIN,
+      follow_up_days: FOLLOW_UP_DAYS, lost_reasons: LOST_REASONS });
   }
 
   if (path === '/api/stats' && request.method === 'GET') return ok(await stats(env));

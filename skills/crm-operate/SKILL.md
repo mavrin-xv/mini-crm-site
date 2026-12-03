@@ -7,9 +7,11 @@ description: Runs the day-to-day of a mini-crm-site lead board for a small servi
 
 A CRM earns money only if someone calls fast and follows up. This skill turns the board into a routine and the data into one weekly decision.
 
+Paths in the commands below are relative to the root of a clone of the mini-crm-site repo (the folder that holds `app/`, `skills/`, `templates/` and `examples/`), even if this skill was installed elsewhere; `wrangler`, `node test/...` and `../skills/...` commands run inside `app/`. No clone yet: `git clone https://github.com/mavrin-xv/mini-crm-site` first. Links to `references/` are relative to this SKILL.md.
+
 ## Daily routine (operator, 10 minutes, twice a day)
 1. Open `/admin`. Red cards are leads still "new" past the first-contact target (15 minutes by default). Call those first, oldest first.
-2. After each call move the card. Rules in [references/pipeline-rules.md](references/pipeline-rules.md). The short version:
+2. After each call move the card. Rules in [references/pipeline-rules.md](references/pipeline-rules.md). The stages, cadence and lost reasons there are a shipped example for a local service; to derive your own from your past deals see `docs/build-your-own-canon.md` in the pack repo. The short version:
    - Reached the person: `contacted`, set a follow-up date if no price yet.
    - Sent a price: `quoted`, set the value and a follow-up date 1 to 2 days out.
    - Date agreed: `booked`, value = agreed price.
@@ -25,7 +27,7 @@ A CRM earns money only if someone calls fast and follows up. This skill turns th
    ```bash
    python3 skills/crm-operate/scripts/report.py --dump app/crm.sql
    ```
-   Add `--json` to feed another tool. `--sla 10` if your target is 10 minutes. The bundled sample works with `--dump examples/sample-data.sql --now 2026-11-16T12:00`.
+   Add `--json` to feed another tool. `--sla 10` if your target is 10 minutes. Add `--config app/src/config.js` if you changed statuses, the target or the `REPORT` thresholds there, so the report uses the same values as the board. The bundled sample works with `--dump examples/sample-data.sql --now 2026-11-16T12:00`.
 3. Read it in this order and pick ONE action for the week:
 
 | Section | Look for | Typical action |

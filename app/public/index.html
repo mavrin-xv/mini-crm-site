@@ -8,17 +8,26 @@
 <!-- Optional Turnstile: uncomment and set your site key, then set TURNSTILE_SECRET on the Worker.
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script> -->
 <style>
-:root{--bg:#fbfaf7;--ink:#1c1c1a;--muted:#5f5e58;--line:#e3e1da;--accent:#0b6e4f;--err:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#151513;--ink:#ecebe5;--muted:#a3a29b;--line:#33322e;--accent:#5fd3a5;--err:#ff8a80}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-main{max-width:980px;margin:0 auto;padding:32px 16px;display:grid;gap:32px;grid-template-columns:1fr}
-@media (min-width:820px){main{grid-template-columns:1.1fr 1fr;align-items:start;padding-top:72px}}
-h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 12px}p.lead{color:var(--muted);font-size:18px;margin:0 0 20px}
-ul{padding-left:18px;color:var(--muted)}form{border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:12px}
-label{font-size:13px;color:var(--muted);display:grid;gap:4px}input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
-button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}button[disabled]{opacity:.6}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.msg{min-height:1.4em;margin:0}.msg.err{color:var(--err)}
-.done{border:1px solid var(--accent);border-radius:14px;padding:20px}
+/* THEME: the whole look of the landing page is in this one :root block (and its dark twin below).
+   Change tokens here; the layout rules under it only reference them.
+   The operator board uses the same token names in app/src/admin.js. See docs/build-your-own-canon.md. */
+:root{
+  --bg:#fbfaf7;--surface:transparent;--text:#1c1c1a;--muted:#5f5e58;--border:#e3e1da;
+  --accent:#0b6e4f;--on-accent:#fff;--danger:#b3261e;
+  --font:system-ui,-apple-system,Segoe UI,sans-serif;--font-size:16px;--font-size-sm:13px;--font-size-lg:18px;--font-size-xl:clamp(28px,5vw,44px);--line-height:1.55;
+  --radius:10px;--space:4px;--container:980px
+}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--text:#ecebe5;--muted:#a3a29b;--border:#33322e;--accent:#5fd3a5;--danger:#ff8a80}}
+/* LAYOUT: no colours, fonts or radii below this line, only tokens. */
+*{box-sizing:border-box}body{margin:0;font:var(--font-size)/var(--line-height) var(--font);background:var(--bg);color:var(--text)}
+main{max-width:var(--container);margin:0 auto;padding:calc(var(--space)*8) calc(var(--space)*4);display:grid;gap:calc(var(--space)*8);grid-template-columns:1fr}
+@media (min-width:820px){main{grid-template-columns:1.1fr 1fr;align-items:start;padding-top:calc(var(--space)*18)}}
+h1{font-size:var(--font-size-xl);line-height:1.1;margin:0 0 calc(var(--space)*3)}p.lead{color:var(--muted);font-size:var(--font-size-lg);margin:0 0 calc(var(--space)*5)}
+ul{padding-left:calc(var(--space)*4.5);color:var(--muted)}form{border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);padding:calc(var(--space)*5);display:grid;gap:calc(var(--space)*3)}
+label{font-size:var(--font-size-sm);color:var(--muted);display:grid;gap:var(--space)}input,select,textarea{font:inherit;padding:calc(var(--space)*2.5) calc(var(--space)*3);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+button{font:inherit;font-weight:600;padding:calc(var(--space)*3);border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);cursor:pointer}button[disabled]{opacity:.6}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.msg{min-height:1.4em;margin:0}.msg.err{color:var(--danger)}
+.done{border:1px solid var(--accent);border-radius:calc(var(--radius) + 4px);padding:calc(var(--space)*5)}
 </style>
 </head>
 <body>

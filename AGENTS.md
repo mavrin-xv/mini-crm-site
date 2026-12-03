@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding agents (Claude Code, Codex, Cursor, others) working on this repository.
+Notes for coding agents (Claude Code, Codex, Cursor, others) working on this repository. To set the template up for a user's own business rather than change the repo, follow "For agents: start here" in `README.md`.
 
 ## What this is
 
@@ -8,7 +8,7 @@ Two things in one repo: a working Cloudflare Worker template in `app/` (landing 
 
 ## Layout
 
-- `app/src/config.js`: every list and setting. `app/src/worker.js`: router, handlers, cron. `app/src/admin.js`: board HTML. `app/src/lib.js`: pure helpers.
+- `app/src/config.js`: every list and setting (statuses, follow-up days, lost reasons, alert labels, report thresholds). The look is the `:root` token block in `app/public/index.html` and in `STYLE` in `app/src/admin.js`. `docs/build-your-own-canon.md` explains how a user replaces the shipped example. `app/src/worker.js`: router, handlers, cron. `app/src/admin.js`: board HTML. `app/src/lib.js`: pure helpers.
 - `app/migrations/`: numbered SQL, applied in order. Never edit a migration that may already be applied; add a new one.
 - `app/test/run.mjs`, `app/test/bookings.mjs`: offline tests on `node:sqlite` with a D1 shim.
 - `skills/crm-*/`: SKILL.md, `references/`, `scripts/`.

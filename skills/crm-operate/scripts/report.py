@@ -12,6 +12,10 @@ Options:
   --sla MIN       first-contact target in minutes (default 15, same as FIRST_CONTACT_SLA_MIN)
   --stale-days N  open lead with no touch for N days = stale (default 3)
   --json          print machine-readable JSON instead of text
+  --config PATH   read statuses and thresholds from a file: either the app's own
+                  app/src/config.js (OPEN_STATUSES, WON_STATUSES, FIRST_CONTACT_SLA_MIN, REPORT)
+                  or a JSON file shaped like templates/report.example.json.
+                  Precedence: command-line flag, then config file, then the defaults above.
 
 Example:
   python report.py --dump ../../../examples/sample-data.sql --now 2026-11-16T12:00
@@ -28,15 +32,93 @@ Stdlib only. Read-only: never writes to the database.
 import argparse
 import datetime as dt
 import json
+import re
 import sqlite3
 import statistics
+import os
 import sys
 
 OPEN = ("new", "contacted", "quoted", "booked")
 WON = ("booked", "done")
 
+# Built-in defaults. A --config file overrides them; an explicit flag overrides the file.
+DEFAULTS = {
+    "open_statuses": list(OPEN),
+    "won_statuses": list(WON),
+    "sla_min": 15,
+    "weeks": 8,
+    "stale_days": 3,
+    "stale_statuses": ["contacted", "quoted"],
+    "small_sample": 20,
+    "min_for_p90": 10,
+    "list_limit": 10,
+}
+_JS_REPORT_KEYS = {"weeks": "weeks", "staleDays": "stale_days", "staleStatuses": "stale_statuses",
+                   "smallSample": "small_sample", "minForP90": "min_for_p90", "listLimit": "list_limit"}
+
+
+def _js_value(text):
+    text = text.strip().rstrip(",").strip()
+    if text.startswith("["):
+        return re.findall(r"""['"]([^'"]*)['"]""", text)
+    return int(text)
+
+
+def _from_config_js(src):
+    """Pick the report settings out of app/src/config.js. Anything else in the file is ignored."""
+    src = re.sub(r"//[^\n]*", "", src)
+    out = {}
+    for const, key in (("OPEN_STATUSES", "open_statuses"), ("WON_STATUSES", "won_statuses")):
+        m = re.search(r"export const %s\s*=\s*(\[[^\]]*\])" % const, src)
+        if m:
+            out[key] = _js_value(m.group(1))
+    m = re.search(r"export const FIRST_CONTACT_SLA_MIN\s*=\s*(\d+)", src)
+    if m:
+        out["sla_min"] = int(m.group(1))
+    m = re.search(r"export const REPORT\s*=\s*\{(.*?)\};", src, re.S)
+    if m:
+        for k, v in re.findall(r"(\w+)\s*:\s*(\[[^\]]*\]|\d+)", m.group(1)):
+            if k in _JS_REPORT_KEYS:
+                out[_JS_REPORT_KEYS[k]] = _js_value(v)
+    return out
+
+
+def load_config(path):
+    """DEFAULTS overlaid with the file at path (None = defaults only). Unknown keys are ignored."""
+    cfg = dict(DEFAULTS)
+    if not path:
+        return cfg
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError as e:
+        sys.exit(f"report.py: cannot read config {path}: {e.strerror}")
+    if path.lower().endswith((".js", ".mjs")):
+        user = _from_config_js(text)
+    else:
+        try:
+            user = json.loads(text)
+        except ValueError as e:
+            sys.exit(f"report.py: bad JSON in config {path}: {e}")
+        if not isinstance(user, dict):
+            sys.exit(f"report.py: config {path} must be a JSON object")
+    for k, default in DEFAULTS.items():
+        if k not in user:
+            continue
+        v = user[k]
+        ok = (isinstance(v, list) and all(isinstance(x, str) for x in v)) if isinstance(default, list) \
+            else (isinstance(v, int) and not isinstance(v, bool))
+        if not ok:
+            sys.exit(f"report.py: config key {k} in {path} has the wrong type")
+        cfg[k] = v
+    return cfg
+
 
 def load(args):
+    path = args.sqlite or args.dump
+    if not os.path.isfile(path):
+        sys.exit(f"error: file not found: {path}. Export first in app/: "
+                 "npx wrangler d1 export crm --remote --output crm.sql, or try examples/sample-data.sql")
     if args.sqlite:
         return sqlite3.connect(f"file:{args.sqlite}?mode=ro", uri=True)
     con = sqlite3.connect(":memory:")
@@ -56,12 +138,24 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--dump")
     g.add_argument("--sqlite")
-    ap.add_argument("--weeks", type=int, default=8)
+    ap.add_argument("--weeks", type=int, default=None)
     ap.add_argument("--now")
-    ap.add_argument("--sla", type=int, default=15)
-    ap.add_argument("--stale-days", type=int, default=3)
+    ap.add_argument("--sla", type=int, default=None)
+    ap.add_argument("--stale-days", type=int, default=None)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--config")
     a = ap.parse_args()
+
+    cfg = load_config(a.config)
+    if a.weeks is None:
+        a.weeks = cfg["weeks"]
+    if a.sla is None:
+        a.sla = cfg["sla_min"]
+    if a.stale_days is None:
+        a.stale_days = cfg["stale_days"]
+    OPEN, WON = tuple(cfg["open_statuses"]), tuple(cfg["won_statuses"])
+    stale_statuses = tuple(cfg["stale_statuses"])
+    small, cap = cfg["small_sample"], cfg["list_limit"]
 
     con = load(a)
     con.row_factory = sqlite3.Row
@@ -105,7 +199,7 @@ def main():
         "contacted": len(mins),
         "never_contacted": never,
         "median_min": round(statistics.median(mins), 1) if mins else None,
-        "p90_min": round(sorted(mins)[int(len(mins) * 0.9) - 1], 1) if len(mins) >= 10 else None,
+        "p90_min": round(sorted(mins)[int(len(mins) * 0.9) - 1], 1) if len(mins) >= cfg["min_for_p90"] else None,
         "inside_sla_pct": round(100 * fast_n / len(mins)) if mins else None,
         "win_rate_fast_pct": round(100 * fast_won / fast_n) if fast_n else None,
         "win_rate_slow_pct": round(100 * slow_won / slow_n) if slow_n else None,
@@ -140,7 +234,7 @@ def main():
     stale_cut = now - dt.timedelta(days=a.stale_days)
     uncalled = [r for r in real if r["status"] == "new" and ts(r["created_at"]) < sla_cut]
     overdue = [r for r in real if r["status"] in OPEN and r["next_action_at"] and r["next_action_at"][:10] <= now.strftime("%Y-%m-%d")]
-    stale = [r for r in real if r["status"] in ("contacted", "quoted") and not r["next_action_at"]
+    stale = [r for r in real if r["status"] in stale_statuses and not r["next_action_at"]
              and ts(r["last_touch_at"] or r["created_at"]) < stale_cut]
     spam_share = round(100 * (len(rows) - len(real)) / len(rows)) if rows else 0
 
@@ -168,7 +262,7 @@ def main():
     p(f"   inside {a.sla}-min target: {s['inside_sla_pct']}%   never contacted: {s['never_contacted']}")
     p(f"   win rate when called within {a.sla} min: {s['win_rate_fast_pct']}% (n={s['fast_n']})"
       f"  vs later: {s['win_rate_slow_pct']}% (n={s['slow_n']})")
-    if s["fast_n"] < 20 or s["slow_n"] < 20:
+    if s["fast_n"] < small or s["slow_n"] < small:
         p("   (small sample: treat the gap as a hint, not proof)")
     p("\n3. By source (sorted by won value)")
     p(f"   {'source':<28} {'leads':>5} {'won':>4} {'win%':>5} {'value':>7}")
@@ -180,13 +274,13 @@ def main():
     p("\n5. Do today")
     act = out["actions"]
     p(f"   call now (new, past {a.sla} min): {len(act['uncalled'])}")
-    for r in act["uncalled"][:10]:
+    for r in act["uncalled"][:cap]:
         p(f"     #{r['id']} {r['name']} {r['phone']} since {r['created_at']}")
     p(f"   follow-ups due or overdue: {len(act['overdue_followups'])}")
-    for r in act["overdue_followups"][:10]:
+    for r in act["overdue_followups"][:cap]:
         p(f"     #{r['id']} {r['name']} ({r['status']}) due {r['due']}")
     p(f"   open with no next step for {a.stale_days}+ days: {len(act['stale_no_next_step'])}")
-    for r in act["stale_no_next_step"][:10]:
+    for r in act["stale_no_next_step"][:cap]:
         p(f"     #{r['id']} {r['name']} ({r['status']}) last touch {r['last_touch']}")
 
 

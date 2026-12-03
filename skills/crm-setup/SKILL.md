@@ -7,9 +7,11 @@ description: Deploys the mini-crm-site template (landing page with a lead form, 
 
 Goal: a live URL where the form saves leads, the operator board needs a password, alerts arrive, and a smoke test passes. Setup is done only when `smoke_test.py` prints all checks green against the live URL. "Deployed" without that is not done.
 
+Paths in the commands below are relative to the root of a clone of the mini-crm-site repo (the folder that holds `app/`, `skills/`, `templates/` and `examples/`), even if this skill was installed elsewhere; `wrangler`, `node test/...` and `../skills/...` commands run inside `app/`. No clone yet: `git clone https://github.com/mavrin-xv/mini-crm-site` first. Links to `references/` are relative to this SKILL.md.
+
 ## Inputs to collect first
 Ask once, in one message, and use defaults for anything the user skips:
-1. Business name, currency, timezone (IANA, e.g. `America/Chicago`). Default: keep the template values and change later with `crm-customize`.
+1. Business name, currency, timezone (IANA, e.g. `America/Chicago`), the services they sell and the language of the page. Tell the user plainly: as shipped, the landing page, services, stages and alert text belong to an invented cleaning company (Northwind Cleaning). If the URL will be public, run `crm-customize` before step 6 (deploy), and point them to `docs/build-your-own-canon.md` for the look, stages and wording. Deploying the sample first is fine only as a private test.
 2. Where alerts go: Telegram bot (token + chat id) or a Slack/Discord-style incoming webhook URL, or both. At least one, or nobody hears about leads.
 3. Domain: the free `*.workers.dev` URL is fine to start; a custom domain is a later step.
 4. Does the user already have a Cloudflare account and `npx wrangler login` done? If not, they do that themselves. Never create accounts for them.
@@ -32,7 +34,7 @@ Work inside the repo's `app/` folder. Full commands with expected output are in 
    python3 ../skills/crm-setup/scripts/smoke_test.py https://<name>.<subdomain>.workers.dev --password '<ADMIN_PASSWORD>'
    ```
    It sends test leads with `+1555` numbers and marks them as spam at the end. All checks must pass. Then confirm by hand that the alert reached the phone: the script cannot see Telegram.
-8. **Hand over.** Tell the operator: the board URL (`/admin`), that leads older than 15 minutes in "new" trigger an alert in work hours, and that the daily digest arrives at 08:00 local time. Point them to `crm-operate`.
+8. **Hand over.** Tell the operator: the board URL (`/admin`), that leads older than `FIRST_CONTACT_SLA_MIN` minutes (15 as shipped) in "new" trigger an alert inside `WORK_HOURS`, and that the daily digest arrives at `DIGEST_HOUR` (08:00 as shipped) in `BUSINESS.timezone`. Read the values from `app/src/config.js`; do not quote the shipped ones if they were changed. Point them to `crm-operate`.
 
 ## Local development
 `npx wrangler d1 migrations apply crm --local`, create `.dev.vars` with the same secret names, then `npx wrangler dev`. Run the smoke test against `http://127.0.0.1:8787`. Cookies are `Secure`; the script handles that, a browser on plain http may not keep the login. Use `wrangler dev` with the default localhost, which browsers treat as secure.

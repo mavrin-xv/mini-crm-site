@@ -118,6 +118,7 @@ PROBE_PATHS = ["/api/leads", "/api/lead", "/api/bookings", "/api/booking", "/api
 def probe(base):
     findings = []
     base = base.rstrip("/")
+    unreachable = 0
     for p in PROBE_PATHS:
         req = urllib.request.Request(base + p, headers={"user-agent": "mini-crm-audit"})
         try:
@@ -129,12 +130,16 @@ def probe(base):
             status, body, ctype = e.code, "", ""
         except Exception as e:  # noqa: BLE001
             print(f"  {p:<22} error {e}")
+            unreachable += 1
             continue
         leak = status == 200 and "json" in ctype and re.search(r"\[\s*\{|\"(phone|name|email)\"", body)
         print(f"  {p:<22} {status} {'LEAK: returns data without login' if leak else ''}")
         if leak:
             findings.append({"id": "P01", "severity": "high", "file": base + p, "line": 0, "code": body[:120],
                              "fix": "Put this route behind the session check. Every GET under /api except health must need a login."})
+    if unreachable == len(PROBE_PATHS):
+        sys.exit(f"error: cannot reach {base}. Check the URL, or start `npx wrangler dev` in app/. "
+                 "The probe proved nothing.")
     for p in ("/api/lead", "/api/booking"):
         req = urllib.request.Request(base + p, data=b"{not json", method="POST",
                                      headers={"content-type": "application/json", "user-agent": "mini-crm-audit"})

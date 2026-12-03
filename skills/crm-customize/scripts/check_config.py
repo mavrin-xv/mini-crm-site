@@ -8,6 +8,7 @@ form offers but the server rejects, a "won" status the report never counts.
 Checks:
   - STATUSES keys in src/config.js == CHECK (status IN ...) in the newest migration that sets it
   - OPEN_STATUSES and WON_STATUSES only use keys from STATUSES
+  - FOLLOW_UP_DAYS keys and REPORT.staleStatuses (if present) only use keys from STATUSES
   - SERVICES keys in src/config.js == <select name="service"> option values in public/index.html
   - every migration file is named NNNN_name.sql with no gaps or duplicate numbers
   - wrangler.toml (if present) has a real database_id and no secrets in [vars]
@@ -59,6 +60,15 @@ def main():
             v = a or b
             if v not in statuses:
                 errors.append(f"{name} uses '{v}', which is not a key in STATUSES")
+
+    m = re.search(r"export const FOLLOW_UP_DAYS\s*=\s*\{(.*?)\};", cfg, re.S)
+    for v in (re.findall(r"([A-Za-z0-9_]+)\s*:", re.sub(r"//[^\n]*", "", m.group(1))) if m else []):
+        if v not in statuses:
+            errors.append(f"FOLLOW_UP_DAYS uses '{v}', which is not a key in STATUSES")
+    m = re.search(r"staleStatuses\s*:\s*\[([^\]]*)\]", cfg)
+    for v in (re.findall(r"""['"]([^'"]+)['"]""", m.group(1)) if m else []):
+        if v not in statuses:
+            errors.append(f"REPORT.staleStatuses uses '{v}', which is not a key in STATUSES")
 
     # migrations
     migs = sorted((app / "migrations").glob("*.sql"))

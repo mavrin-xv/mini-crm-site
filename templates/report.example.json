@@ -1,0 +1,12 @@
+{
+  "_comment": "Optional settings for skills/crm-operate/scripts/report.py (pass with --config). These are the built-in defaults. If you already keep your statuses in app/src/config.js, pass that file instead: --config app/src/config.js. Unknown keys are ignored. A command-line flag (--sla, --weeks, --stale-days) beats this file.",
+  "open_statuses": ["new", "contacted", "quoted", "booked"],
+  "won_statuses": ["booked", "done"],
+  "sla_min": 15,
+  "weeks": 8,
+  "stale_days": 3,
+  "stale_statuses": ["contacted", "quoted"],
+  "small_sample": 20,
+  "min_for_p90": 10,
+  "list_limit": 10
+}

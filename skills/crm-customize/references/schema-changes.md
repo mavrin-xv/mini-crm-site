@@ -39,7 +39,7 @@ Rules for the rebuild:
 5. Export first: `npx wrangler d1 export crm --remote --output before-0003.sql`.
 6. Run on local, run the offline tests (they apply all migrations to an empty DB), click through the board in `wrangler dev`, then `--remote`.
 
-Then update `STATUSES` (and `OPEN_STATUSES` / `WON_STATUSES` if needed) in `config.js` and `OPEN` / `WON` in `skills/crm-operate/scripts/report.py`. Run `check_config.py`.
+Then update `STATUSES` (and `OPEN_STATUSES` / `WON_STATUSES` if needed) in `config.js`. Run `check_config.py`, and run the report with `--config app/src/config.js` so it reads the same lists (without `--config` it uses its built-in `new, contacted, quoted, booked` and `booked, done`).
 
 ## Rename a key
 Two steps in one migration: rebuild with a CHECK that allows both old and new keys, `UPDATE` rows to the new key, then a second rebuild later that drops the old key. Or keep the old key and change only the label. The second is almost always the right call.

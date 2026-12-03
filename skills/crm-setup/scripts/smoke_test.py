@@ -19,7 +19,8 @@ Usage:
   python smoke_test.py https://your-site.example.workers.dev --password "$ADMIN_PASSWORD"
   ADMIN_PASSWORD=... python smoke_test.py https://your-site.example.workers.dev
 
-The test lead uses the name "Smoke Test" and service "regular". It is marked spam at the end
+The test lead uses the name "Smoke Test" and the first service in the landing page form
+(falls back to "regular"), so it works after you rename services. It is marked spam at the end
 when --password is given, so it never shows up as a real open lead.
 Exit code 0 = all checks passed, 1 = at least one failed. Stdlib only.
 """
@@ -28,6 +29,7 @@ import http.cookiejar
 import json
 import os
 import random
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -62,6 +64,9 @@ def call(opener, method, url, body=None, origin=None, cookie=None):
             return r.status, dict(r.headers), raw
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers), e.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, OSError) as e:
+        sys.exit(f"error: cannot reach {url}: {getattr(e, 'reason', e)}. "
+                 "Is the URL right and is the Worker deployed (or `npx wrangler dev` running in app/)?")
 
 
 def parse(raw):
@@ -91,8 +96,10 @@ def main():
     s, _, raw = call(o, "GET", base + "/")
     check("landing page has the lead form", s == 200 and 'id="lead"' in raw, f"status {s}")
 
+    m = re.search(r'<option value="([a-z0-9_]+)"', raw or "")
+    service = m.group(1) if m else "regular"
     phone = "+1555" + str(random.randint(1000000, 9999999))
-    lead = {"name": "Smoke Test", "phone": phone, "service": "regular", "message": "automated smoke test <b>x</b>"}
+    lead = {"name": "Smoke Test", "phone": phone, "service": service, "message": "automated smoke test <b>x</b>"}
     s, _, raw = call(o, "POST", base + "/api/lead", lead)
     j = parse(raw)
     lead_id = (j.get("data") or {}).get("id")

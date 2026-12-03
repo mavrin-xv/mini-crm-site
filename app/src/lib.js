@@ -1,6 +1,6 @@
 // Pure helpers: validation, escaping, sessions, notifications. No database access here,
 // so test/run.mjs can exercise them without Cloudflare.
-import { SERVICES, STATUSES, FORM, BUSINESS } from './config.js';
+import { SERVICES, STATUSES, FORM, BUSINESS, ALERT } from './config.js';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -79,18 +79,19 @@ export function escapeHtml(s) {
 
 export function formatLeadMessage(lead, id, adminUrl) {
   const e = escapeHtml;
+  const L = ALERT; // labels live in config.js
   const lines = [
-    `<b>New lead #${id}</b> · ${e(BUSINESS.name)}`,
-    `Name: ${e(lead.name)}`,
-    `Phone: ${e(lead.phone)}`,
-    `Service: ${e(SERVICES[lead.service] || lead.service)}`,
+    `<b>${e(L.title)} #${id}</b> · ${e(BUSINESS.name)}`,
+    `${e(L.name)}: ${e(lead.name)}`,
+    `${e(L.phone)}: ${e(lead.phone)}`,
+    `${e(L.service)}: ${e(SERVICES[lead.service] || lead.service)}`,
   ];
-  if (lead.preferred_date) lines.push(`Date: ${e(lead.preferred_date)}`);
-  if (lead.area) lines.push(`Area: ${e(lead.area)}`);
-  if (lead.email) lines.push(`Email: ${e(lead.email)}`);
-  if (lead.message) lines.push(`Message: ${e(lead.message)}`);
-  if (lead.utm_source) lines.push(`Source: ${e(lead.utm_source)}${lead.utm_campaign ? ' / ' + e(lead.utm_campaign) : ''}`);
-  if (adminUrl) lines.push(`<a href="${e(adminUrl)}">Open the board</a>`);
+  if (lead.preferred_date) lines.push(`${e(L.date)}: ${e(lead.preferred_date)}`);
+  if (lead.area) lines.push(`${e(L.area)}: ${e(lead.area)}`);
+  if (lead.email) lines.push(`${e(L.email)}: ${e(lead.email)}`);
+  if (lead.message) lines.push(`${e(L.message)}: ${e(lead.message)}`);
+  if (lead.utm_source) lines.push(`${e(L.source)}: ${e(lead.utm_source)}${lead.utm_campaign ? ' / ' + e(lead.utm_campaign) : ''}`);
+  if (adminUrl) lines.push(`<a href="${e(adminUrl)}">${e(L.open)}</a>`);
   return lines.join('\n');
 }
 

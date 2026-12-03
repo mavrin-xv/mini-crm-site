@@ -1,5 +1,7 @@
 # Landing page copy for a local service business
 
+> Shipped example. Replace with your own: see docs/build-your-own-canon.md in the pack repo.
+
 The page has one job: get a phone number from someone who needs the service this week.
 
 ## Structure that works

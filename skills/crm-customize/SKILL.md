@@ -7,16 +7,23 @@ description: Adapts the mini-crm-site template to a specific service business (s
 
 The template keeps a few lists in more than one place on purpose (code, database, form). Customising means changing all copies of a list together, then proving they agree. `check_config.py` and the offline tests are the proof. A change is done when both are green and the change is deployed.
 
+Paths in the commands below are relative to the root of a clone of the mini-crm-site repo (the folder that holds `app/`, `skills/`, `templates/` and `examples/`), even if this skill was installed elsewhere; `wrangler`, `node test/...` and `../skills/...` commands run inside `app/`. No clone yet: `git clone https://github.com/mavrin-xv/mini-crm-site` first. Links to `references/` are relative to this SKILL.md.
+
 ## What lives where
 | Thing | File | Also must match |
 |---|---|---|
 | Business name, currency, timezone | `app/src/config.js` `BUSINESS` | Landing page text in `app/public/index.html` |
 | Services | `config.js` `SERVICES` | `<select name="service">` options in `index.html` |
 | Statuses and their order on the board | `config.js` `STATUSES` | `CHECK (status IN ...)` in the migrations |
-| Which statuses are open / won | `OPEN_STATUSES`, `WON_STATUSES` | Only keys from `STATUSES`; `crm-operate/scripts/report.py` constants `OPEN` and `WON` |
+| Which statuses are open / won | `OPEN_STATUSES`, `WON_STATUSES` | Only keys from `STATUSES`; run `crm-operate/scripts/report.py` with `--config app/src/config.js` so it reads them |
+| Follow-up hints, lost-reason suggestions | `FOLLOW_UP_DAYS`, `LOST_REASONS` | `crm-operate/references/pipeline-rules.md` |
+| Report thresholds | `REPORT` | Nothing; `report.py --config app/src/config.js` reads it |
+| Look (colours, font, radius, spacing) | `:root` token block in `app/public/index.html` and in `STYLE` in `app/src/admin.js` | Same token names in both; leave the layout rules alone |
 | Work hours, digest hour, first-contact target | `WORK_HOURS`, `DIGEST_HOUR`, `FIRST_CONTACT_SLA_MIN` | Hand-over notes for the operator |
 | Form limits, rate limit, dedup window | `FORM` | Nothing |
-| Alert text | `formatLeadMessage` in `app/src/lib.js` | Escape every value |
+| Alert text | `ALERT` labels in `config.js`; line order in `formatLeadMessage` in `app/src/lib.js` | Escape every value |
+
+The shipped look, page structure, stages and wording are one example business. Recipes for deriving your own from your site, reviews and past deals: see `docs/build-your-own-canon.md` in the pack repo.
 
 ## Procedure
 1. **Write the change list first** and show it to the user in plain words: "Services become: drain cleaning, water heater, leak repair, emergency. Status 'quoted' renamed to 'estimate sent'. New field: property type." Confirm before editing.
@@ -34,7 +41,8 @@ The template keeps a few lists in more than one place on purpose (code, database
    python3 skills/crm-customize/scripts/check_config.py app
    cd app && node --no-warnings test/run.mjs
    ```
-   Both must pass. If you changed services or statuses, update the test data in `test/run.mjs` (it uses `deep` and `office`).
+   Both must pass. If you changed services or statuses, update the test data in `test/run.mjs` (it uses `deep` and `office`). If you changed `BUSINESS.timezone`, `WORK_HOURS` or `DIGEST_HOUR`, the two cron tests ("late-lead alert fires once, in work hours only" and "daily digest at DIGEST_HOUR local time") fail: they call `runCron` at fixed UTC instants that equal 09:05, 09:20, 02:05 and 08:05 in America/Chicago (winter). Shift those `new Date('...Z')` values in `test/run.mjs` to the same local times in your zone and hours; do not loosen the assertions.
+   Then search `app/public/index.html` and `app/src/` for the sample business (`Northwind`, `cleaning`) and the sample promise ("15 minutes"); `check_config.py` does not look at page copy.
 8. **Ship**: `npx wrangler d1 migrations apply crm --local`, try it in `wrangler dev`, then `--remote`, then `npx wrangler deploy`, then the smoke test from `crm-setup`.
 
 ## Hard rules
@@ -49,5 +57,5 @@ The template keeps a few lists in more than one place on purpose (code, database
 |---|---|
 | Status change on the board gives 500 | Status key not in the database CHECK: rebuild migration missing |
 | Form says "Pick a service" for a valid choice | `<option value>` not in `SERVICES` |
-| Report shows 0 won | `WON_STATUSES` and `report.py` `WON` disagree after a rename |
+| Report shows 0 won | `WON_STATUSES` changed but the report ran without `--config app/src/config.js` |
 | New field always empty in the database | Added to the form and migration but not to `validateLead` or the INSERT |

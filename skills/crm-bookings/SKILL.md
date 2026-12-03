@@ -7,6 +7,8 @@ description: Adds time-slot booking to the mini-crm-site template (crews, rooms,
 
 Leads answer "who wants what". Bookings answer "which resource is busy when". The add-on is off by default: many service businesses only need leads and a phone call. Add it when the same crew, room or vehicle gets double-booked, or when customers pick a slot themselves.
 
+Paths in the commands below are relative to the root of a clone of the mini-crm-site repo (the folder that holds `app/`, `skills/`, `templates/` and `examples/`), even if this skill was installed elsewhere; `wrangler`, `node test/...` and `../skills/...` commands run inside `app/`. No clone yet: `git clone https://github.com/mavrin-xv/mini-crm-site` first. Links to `references/` are relative to this SKILL.md.
+
 ## The one rule
 There is exactly one list of statuses that occupy a slot: `OCCUPYING_STATUSES` in `templates/bookings.js` (`held`, `confirmed`, `paid`). The overlap guard, the availability query, the calendar and any report import it. The classic double-booking bug is a second query written by hand with `('new','confirmed')` that predates the `paid` status: paid bookings look free and get sold again.
 
@@ -33,9 +35,9 @@ Details and edge cases: [references/booking-rules.md](references/booking-rules.m
 
 ## Audit an existing booking table
 ```bash
-npx wrangler d1 export crm --remote --output crm.sql
-python3 skills/crm-bookings/scripts/check_overlaps.py --dump crm.sql
-python3 skills/crm-bookings/scripts/check_overlaps.py --dump crm.sql --occupying held,confirmed,paid,done
+cd app && npx wrangler d1 export crm --remote --output crm.sql && cd ..
+python3 skills/crm-bookings/scripts/check_overlaps.py --dump app/crm.sql
+python3 skills/crm-bookings/scripts/check_overlaps.py --dump app/crm.sql --occupying held,confirmed,paid,done
 ```
 The first run uses the statuses you believe occupy a slot. The second widens the list. Extra pairs in the second run point to a status some code path treats as free. The repo ships a planted example: `node --no-warnings test/bookings.mjs` writes `examples/bookings-test.sqlite` with one double booking; `check_overlaps.py --sqlite examples/bookings-test.sqlite --now 2026-12-01T09:00` finds it.
 

@@ -1,5 +1,9 @@
 # Pipeline rules
 
+> Shipped example. Replace with your own: see docs/build-your-own-canon.md in the pack repo.
+
+The code reads its copy of these lists from `app/src/config.js` (`STATUSES`, `OPEN_STATUSES`, `WON_STATUSES`, `FOLLOW_UP_DAYS`, `LOST_REASONS`). Change both together.
+
 ## Statuses
 | Status | Means | Required |
 |---|---|---|

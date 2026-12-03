@@ -53,3 +53,36 @@ export const FORM = {
   rateLimitPerIpPer10Min: 5,
   dedupWindowMin: 30,   // same phone + same service inside this window = same lead
 };
+
+// ---- Process and wording slots -------------------------------------------------
+// Everything below is a shipped example for a local service business. Replace it with
+// your own: docs/build-your-own-canon.md has a recipe for each block.
+
+// Suggested days until the next touch after a lead moves into a status. The board shows the
+// date as a hint in the follow-up field; it never sets it for the operator. Keys from STATUSES.
+export const FOLLOW_UP_DAYS = { contacted: 1, quoted: 2, };
+
+// Lost-reason vocabulary. The board offers these as suggestions; free text is still accepted,
+// and the weekly report counts whatever was typed.
+export const LOST_REASONS = [
+  'price', 'no reply', 'date not available', 'went with someone else',
+  'out of area', 'not a service we do', 'changed mind',
+];
+
+// Wording of the new-lead alert (Telegram / webhook text). Values are escaped before sending.
+export const ALERT = {
+  title: 'New lead', name: 'Name', phone: 'Phone', service: 'Service', date: 'Date',
+  area: 'Area', email: 'Email', message: 'Message', source: 'Source', open: 'Open the board',
+};
+
+// Thresholds of the weekly report. Read by skills/crm-operate/scripts/report.py when it is
+// run with --config app/src/config.js (it also reads OPEN_STATUSES, WON_STATUSES and
+// FIRST_CONTACT_SLA_MIN from this file).
+export const REPORT = {
+  weeks: 8,            // rows in the weekly table
+  staleDays: 3,        // open lead with no next step and no touch for this many days = stale
+  staleStatuses: ['contacted', 'quoted'],
+  smallSample: 20,     // below this many leads in a speed group, the win-rate gap is called a hint
+  minForP90: 10,       // contacted leads needed before the 90th percentile is shown
+  listLimit: 10,       // rows printed per "Do today" list
+};

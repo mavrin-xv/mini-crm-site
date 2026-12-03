@@ -7,6 +7,8 @@ description: Audits a small lead or booking site built on a Cloudflare Worker (t
 
 Small business sites get hand-written Workers, and the same handful of mistakes shows up again and again: an `/api/bookings` GET added "for the admin page" that never checks a session, a password with a fallback in code, a write token pasted into the admin HTML. Every one of them leaks customer names and phone numbers to anyone who guesses a URL. This skill finds them before someone else does.
 
+Paths in the commands below are relative to the root of a clone of the mini-crm-site repo (the folder that holds `app/`, `skills/`, `templates/` and `examples/`), even if this skill was installed elsewhere; `wrangler`, `node test/...` and `../skills/...` commands run inside `app/`. No clone yet: `git clone https://github.com/mavrin-xv/mini-crm-site` first. Links to `references/` are relative to this SKILL.md.
+
 ## Procedure
 1. **Static scan** of the Worker source:
    ```bash

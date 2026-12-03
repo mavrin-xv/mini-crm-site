@@ -22,6 +22,19 @@ Other ways in: as a Claude Code plugin, run `/plugin marketplace add mavrin-xv/m
 
 Then open the folder in your agent and say "set up the CRM".
 
+**Needs:** Node 22+ (offline tests and `npx wrangler`), Python 3.8+ (helper scripts, stdlib only), bash for `install.sh` (Git Bash or WSL on Windows). To go live: a free Cloudflare account, logged in with `npx wrangler login` by the owner. Alerts: a Telegram bot token and chat id, or any incoming webhook URL. No paid service. Everything up to the deploy runs offline.
+
+## For agents: start here
+
+You were given this repo and asked to set it up for the user's own business. Work from the root of the clone; the skills' commands assume it.
+
+1. **Install.** Claude Code: run `./install.sh` (or `--project`). Codex or any other agent: no install needed; read `skills/<name>/SKILL.md` straight from the clone. Nothing depends on slash commands or `~/.claude`.
+2. **Prove the template works offline:** `cd app && node --no-warnings test/run.mjs` must print `20 passed`.
+3. **Read `skills/crm-setup/SKILL.md`, then `skills/crm-customize/SKILL.md`.** Everything visible as shipped (Northwind Cleaning, its services, colours, seven stages, the 15-minute target, English alert text) is a sample, not a default to keep.
+4. **Ask the owner, in one message:** business name, currency, IANA timezone, services they sell, language of the page, work hours, how fast they can call back, where alerts go (Telegram or webhook), and whether they already have a Cloudflare account. For stages, colours and wording, ask for their last 20 deals, their site URL and a few reviews, and follow `docs/build-your-own-canon.md`.
+5. **Fill the slots:** `app/src/config.js` (business, services, stages, hours, alert wording, report thresholds), the `<option>` list and copy in `app/public/index.html`, the `:root` token blocks in `app/public/index.html` and `app/src/admin.js`. New form fields go through `skills/crm-customize/scripts/add_field.py`.
+6. **Prove it:** `python3 skills/crm-customize/scripts/check_config.py app` and the offline tests green, then deploy per `crm-setup` and run `skills/crm-setup/scripts/smoke_test.py` against the live URL (or `npx wrangler dev` before the owner has an account). Without a deploy you can still try the weekly report: `python3 skills/crm-operate/scripts/report.py --dump examples/sample-data.sql --now 2026-11-16T12:00`.
+
 ---
 
 ## What it solves
@@ -84,6 +97,10 @@ weekly ─► wrangler d1 export ─► report.py ─► by source, speed to lea
 
 Two rules carry the design. The database is the record and alerts are best effort, so a broken bot never loses a lead. Every list (services, statuses) lives in `config.js`, is enforced by a CHECK in the database, and `check_config.py` fails if the two drift.
 
+## Make it yours
+
+The cleaning company, its colours, the seven stages, the follow-up rhythm and the 15-minute target are a shipped example. The look sits in one `:root` token block per page, and stages, follow-up days, lost reasons, alert wording and report thresholds sit in `app/src/config.js`. [docs/build-your-own-canon.md](docs/build-your-own-canon.md) has the recipes: design from a screenshot of your own site, stages from your last 20 deals, voice from your site and reviews, and a B2B variant.
+
 ## Configure
 
 | Setting | Where | Default |
@@ -92,6 +109,9 @@ Two rules carry the design. The database is the record and alerts are best effor
 | Services on the form | `config.js` `SERVICES` + `public/index.html` | regular, deep, move-out, office |
 | Statuses | `config.js` `STATUSES` + migration CHECK | new, contacted, quoted, booked, done, lost, spam |
 | Work hours, SLA, digest hour | `config.js` | 8 to 20, 15 minutes, 8:00 |
+| Follow-up hints, lost reasons, alert wording | `config.js` `FOLLOW_UP_DAYS`, `LOST_REASONS`, `ALERT` | 1 and 2 days, 7 reasons, English labels |
+| Report thresholds | `config.js` `REPORT`, read by `report.py --config app/src/config.js` (or `templates/report.example.json`) | 8 weeks, stale after 3 days, small sample under 20 |
+| Look of the landing and the board | `:root` token block in `public/index.html` and in `src/admin.js` | light and dark, system font |
 | Login | secrets `ADMIN_PASSWORD`, `SESSION_SECRET` | none (admin returns 503 until set) |
 | Alerts | secrets `TG_BOT_TOKEN` + `TG_CHAT_ID`, and/or `NOTIFY_WEBHOOK_URL` | none |
 | Bot check | secret `TURNSTILE_SECRET` + site key in the page | off |

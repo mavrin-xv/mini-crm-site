@@ -2,30 +2,38 @@
 // The board renders every user-typed value with textContent, never innerHTML.
 
 const STYLE = `
-:root{--bg:#f6f6f4;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--accent:#1f6feb;--late:#c62828;--ok:#2e7d32}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1d;--ink:#ecebe6;--muted:#9a9993;--line:#33322f;--accent:#6ea8ff;--late:#ff6b6b;--ok:#7bd88f}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
-header h1{font-size:16px;margin:0 8px 0 0}header input{flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.pill{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}.pill.late{color:var(--late);border-color:var(--late)}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;padding:16px;overflow-x:auto}
-.col h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
-.card.late{border-left:4px solid var(--late)}.card .t{font-weight:600}.card .s{color:var(--muted);font-size:12px}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(560px,96vw);padding:0}
-dialog .in{padding:16px}dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
-dialog input,dialog select,dialog textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
-.row{display:flex;gap:8px}.row>*{flex:1}.ev{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding:6px 0}
-.err{color:var(--late);min-height:1.2em}a{color:var(--accent)}
+/* THEME: the whole look of the board and the sign-in page is in this one :root block (and its dark twin).
+   Same token names as app/public/index.html, so one palette can serve both. */
+:root{
+  --bg:#f6f6f4;--surface:#fff;--text:#1d1d1b;--muted:#6b6b66;--border:#e2e1dc;
+  --accent:#1f6feb;--on-accent:#fff;--danger:#c62828;
+  --font:system-ui,-apple-system,Segoe UI,sans-serif;--font-size:14px;--font-size-sm:12px;--font-size-lg:16px;--line-height:1.45;
+  --radius:8px;--radius-pill:99px;--space:4px
+}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--surface:#1f1f1d;--text:#ecebe6;--muted:#9a9993;--border:#33322f;--accent:#6ea8ff;--danger:#ff6b6b}}
+/* LAYOUT: only tokens below this line. */
+*{box-sizing:border-box}body{margin:0;font:var(--font-size)/var(--line-height) var(--font);background:var(--bg);color:var(--text)}
+header{display:flex;gap:calc(var(--space)*3);align-items:center;flex-wrap:wrap;padding:calc(var(--space)*3) calc(var(--space)*4);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:2}
+header h1{font-size:var(--font-size-lg);margin:0 calc(var(--space)*2) 0 0}header input{flex:1;min-width:160px;padding:calc(var(--space)*2) calc(var(--space)*2.5);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+button{font:inherit;padding:calc(var(--space)*1.75) calc(var(--space)*3);border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pill{font-size:var(--font-size-sm);padding:calc(var(--space)*.75) calc(var(--space)*2);border-radius:var(--radius-pill);border:1px solid var(--border);color:var(--muted)}.pill.late{color:var(--danger);border-color:var(--danger)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:calc(var(--space)*3);padding:calc(var(--space)*4);overflow-x:auto}
+.col h2{font-size:calc(var(--font-size-sm) + 1px);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 calc(var(--space)*2);display:flex;justify-content:space-between}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);padding:calc(var(--space)*2.5) calc(var(--space)*3);margin-bottom:calc(var(--space)*2);cursor:pointer}
+.card.late{border-left:var(--space) solid var(--danger)}.card .t{font-weight:600}.card .s{color:var(--muted);font-size:var(--font-size-sm)}
+dialog{border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);width:min(560px,96vw);padding:0}
+dialog .in{padding:calc(var(--space)*4)}dialog label{display:block;font-size:var(--font-size-sm);color:var(--muted);margin:calc(var(--space)*2.5) 0 var(--space)}
+dialog input,dialog select,dialog textarea{width:100%;padding:calc(var(--space)*2);border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font:inherit}
+.row{display:flex;gap:calc(var(--space)*2)}.row>*{flex:1}.ev{font-size:var(--font-size-sm);color:var(--muted);border-top:1px solid var(--border);padding:calc(var(--space)*1.5) 0}
+.err{color:var(--danger);min-height:1.2em}a{color:var(--accent)}
 `;
 
 export function loginPage(configured) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Sign in</title><style>${STYLE}
-main{max-width:340px;margin:12vh auto;padding:0 16px}input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--card);color:var(--ink)}</style></head>
-<body><main><h1 style="font-size:18px">Lead board</h1>
+main{max-width:340px;margin:12vh auto;padding:0 calc(var(--space)*4)}input{width:100%;padding:calc(var(--space)*2.5);border:1px solid var(--border);border-radius:var(--radius);margin:calc(var(--space)*2) 0;background:var(--surface);color:var(--text)}</style></head>
+<body><main><h1 style="font-size:calc(var(--font-size-lg) + 2px)">Lead board</h1>
 ${configured
     ? `<form id="f"><input id="p" type="password" placeholder="Password" autocomplete="current-password" required autofocus>
 <button class="primary" style="width:100%">Sign in</button><p class="err" id="e"></p></form>
@@ -47,15 +55,15 @@ export function adminPage() {
 <input id="q" type="search" placeholder="Search name, phone, area"><button id="refresh">Refresh</button><button id="out">Sign out</button></header>
 <div class="board" id="board"></div>
 <dialog id="dlg"><div class="in">
-  <div class="row"><div><div class="t" id="d-name" style="font-weight:600;font-size:16px"></div><div class="s" id="d-sub"></div></div>
+  <div class="row"><div><div class="t" id="d-name" style="font-weight:600;font-size:var(--font-size-lg)"></div><div class="s" id="d-sub"></div></div>
   <div style="flex:0"><button id="d-close">Close</button></div></div>
   <p id="d-msg" style="white-space:pre-wrap"></p>
   <div class="row"><div><label>Status</label><select id="d-status"></select></div><div><label>Value</label><input id="d-value" type="number" min="0" step="1"></div></div>
-  <div class="row"><div><label>Next follow-up (YYYY-MM-DD)</label><input id="d-next" placeholder="2026-12-01"></div><div><label>Lost reason</label><input id="d-lost" maxlength="200"></div></div>
+  <div class="row"><div><label>Next follow-up (YYYY-MM-DD)</label><input id="d-next" placeholder="2026-12-01"></div><div><label>Lost reason</label><input id="d-lost" maxlength="200" list="d-lost-list"><datalist id="d-lost-list"></datalist></div></div>
   <label>Add a note</label><textarea id="d-note" rows="2" placeholder="Called, left voicemail"></textarea>
   <p class="err" id="d-err"></p>
   <div class="row"><button class="primary" id="d-save">Save</button></div>
-  <div id="d-events" style="margin-top:12px"></div>
+  <div id="d-events" style="margin-top:calc(var(--space)*3)"></div>
 </div></dialog>
 <script>
 const $=(id)=>document.getElementById(id);let DATA=null,CUR=null;
@@ -66,7 +74,9 @@ async function api(path,opt){const r=await fetch(path,Object.assign({headers:{'c
 async function load(){const q=$('q').value.trim();DATA=await api('/api/leads'+(q?'?q='+encodeURIComponent(q):''));render();
  const s=await api('/api/stats');$('late').textContent='Not called back: '+s.late_new;$('late').className='pill'+(s.late_new?' late':'');$('due').textContent='Follow-ups due: '+s.followups_due;}
 function isLate(l){return l.status==='new'&&(Date.now()-Date.parse(l.created_at.replace(' ','T')+'Z'))>DATA.sla_min*60000;}
+function hintNext(){const n=(DATA.follow_up_days||{})[$('d-status').value];$('d-next').placeholder=n?new Date(Date.now()+n*86400000).toISOString().slice(0,10):'2026-12-01';}
 function render(){const b=$('board');b.replaceChildren();
+ const dl=$('d-lost-list');dl.replaceChildren();for(const r of DATA.lost_reasons||[]){const o=el('option');o.value=r;dl.append(o);}
  for(const [key,label] of Object.entries(DATA.statuses)){const items=DATA.leads.filter(l=>l.status===key);const col=el('div','col');
   const h=el('h2');h.append(el('span',null,label),el('span',null,String(items.length)));col.append(h);
   for(const l of items){const c=el('div','card'+(isLate(l)?' late':''));c.id='lead-'+l.id;
@@ -84,7 +94,8 @@ async function openLead(id){const d=await api('/api/leads/'+id);CUR=d.lead;
  $('d-value').value=CUR.value??'';$('d-next').value=CUR.next_action_at||'';$('d-lost').value=CUR.lost_reason||'';$('d-note').value='';$('d-err').textContent='';
  const ev=$('d-events');ev.replaceChildren();for(const e of d.events.slice().reverse()){
   ev.append(el('div','ev',e.at+' UTC · '+e.kind+(e.to_status?' → '+e.to_status:'')+(e.note?' · '+e.note:'')));}
- $('dlg').showModal();}
+ hintNext();$('dlg').showModal();}
+$('d-status').onchange=hintNext;
 $('d-save').onclick=async()=>{try{const body={status:$('d-status').value,value:$('d-value').value,next_action_at:$('d-next').value.trim()||null,lost_reason:$('d-lost').value};
  await api('/api/leads/'+CUR.id,{method:'PATCH',body:JSON.stringify(body)});
  const n=$('d-note').value.trim();if(n)await api('/api/leads/'+CUR.id+'/notes',{method:'POST',body:JSON.stringify({note:n})});
